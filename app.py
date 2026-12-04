@@ -112,12 +112,24 @@ async def cmd_new(m: types.Message):
     test_data.update({"active": True, "correct": {str(i+1): keys[i] for i in range(len(keys))}, "submissions": {}})
     cnt = len(keys)
     me = await bot.get_me()
-    g_kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"📝 Testni boshlash ({cnt} ta)", url=f"https://t.me{me.username}?startapp={cnt}")]])
-    t_kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🛑 Testni yakunlash", callback_data="finish")]])
-    await m.answer(f"✅ **Test tayyor ({cnt} ta)!**\nPastdagi xabarni guruhga tashlang 👇", reply_markup=t_kb, parse_mode="Markdown")
-    await m.answer(f"📢 **YANGI TEST BOSHLANDI!**\nSavollar soni: {cnt} ta 👇", reply_markup=g_kb, parse_mode="Markdown")
+    app_url = f"https://t.me{me.username}?startapp={cnt}"
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"📝 Testni ochish ({cnt} ta)", url=app_url)],
+        [InlineKeyboardButton(text="📤 Guruhga yuborish", switch_inline_query=f"test_{cnt}")],
+        [InlineKeyboardButton(text="🛑 Testni yakunlash", callback_data="finish")]
+    ])
+    await m.answer(f"✅ **Test tayyor ({cnt} ta savol)!**\n\n1️⃣ O'zingiz sinab ko'rish uchun: **Testni ochish**\n2️⃣ Guruhga tashlash uchun: **Guruhga yuborish** tugmasini bosing 👇", reply_markup=kb, parse_mode="Markdown")
 
-@dp.callback_query(F.data == "finish")
+@dp.inline_query()
+async def inline_test(q: types.InlineQuery):
+    cnt = len(test_data["correct"]) or 10
+    me = await bot.get_me()
+    res = types.InlineQueryResultArticle(
+        id="1", title=f"📝 Yangi test ({cnt} ta savol)",
+        input_message_content=types.InputTextMessageContent(message_text=f"📢 **DIQQAT! YANGI TEST BOSHLANDI!**\nDoskadagi {cnt} ta savolning javobini belgilang 👇", parse_mode="Markdown"),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"📝 Testni boshlash ({cnt} ta)", url=f"https://t.me{me.username}?startapp={cnt}")]])
+    )
+    await q.answer([res], cache_time=1)
 async def cb_fin(c: types.CallbackQuery):
     if c.from_user.id != TEACHER_ID: return
     test_data["active"] = False
