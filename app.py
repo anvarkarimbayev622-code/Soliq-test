@@ -6,7 +6,7 @@ from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-BOT_TOKEN = "8913779130:AAEG3gPcPjVg5Qy1pb3DM0fETB9PVawUDfs"
+BOT_TOKEN = "SIZNING_BOT_TOKENINGIZ"
 TEACHER_ID = 8131627501
 
 bot = Bot(token=BOT_TOKEN)
@@ -56,12 +56,8 @@ const answers = {};
 let studentName = "";
 
 function showMsg(txt, closeAfter) {
-    if (tg && tg.showAlert) {
-        tg.showAlert(txt, () => { if (closeAfter && tg.close) tg.close(); });
-    } else {
-        alert(txt);
-        if (closeAfter && tg && tg.close) tg.close();
-    }
+    if (tg && tg.showAlert) { tg.showAlert(txt, () => { if (closeAfter && tg.close) tg.close(); }); }
+    else { alert(txt); if (closeAfter && tg && tg.close) tg.close(); }
 }
 
 function goToTest() {
@@ -139,7 +135,7 @@ async def handle_submit(request):
 
 @dp.message(Command("start"))
 async def cmd_start(m: types.Message):
-    await m.answer("Test yaratish: `/yangi ABCD...`", parse_mode="Markdown")
+    await m.answer("Test yaratish uchun: `/yangi ABCD...`", parse_mode="Markdown")
 
 @dp.message(Command("yangi"))
 async def cmd_new(m: types.Message):
@@ -152,25 +148,28 @@ async def cmd_new(m: types.Message):
     test_data.update({"active": True, "correct": {str(i+1): keys[i] for i in range(len(keys))}, "submissions": {}})
     cnt = len(keys)
     me = await bot.get_me()
-    domain = "soliq-test." + "onrender.com"
-    app_url = f"https://{domain}/?count={cnt}"
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📝 Testni ochish ({cnt} ta)", web_app=WebAppInfo(url=app_url))],
-        [InlineKeyboardButton(text="📤 Guruhga yuborish", switch_inline_query=f"test_{cnt}")],
-        [InlineKeyboardButton(text="🛑 Testni yakunlash", callback_data="finish")]
-    ])
-    await m.answer(f"✅ **Test tayyor ({cnt} ta savol)!**\n\n1️⃣ O'zingiz sinab ko'rish uchun: **Testni ochish**\n2️⃣ Guruhga tashlash uchun: **Guruhga yuborish** tugmasini bosing 👇", reply_markup=kb, parse_mode="Markdown")
-
-@dp.inline_query()
-async def inline_test(q: types.InlineQuery):
-    cnt = len(test_data["correct"]) or 10
-    me = await bot.get_me()
-    res = types.InlineQueryResultArticle(
-        id="1", title=f"📝 Yangi test ({cnt} ta savol)",
-        input_message_content=types.InputTextMessageContent(message_text=f"📢 **DIQQAT! YANGI TEST BOSHLANDI!**\nDoskadagi {cnt} ta savolning javobini belgilang 👇", parse_mode="Markdown"),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"📝 Testni boshlash ({cnt} ta)", url=f"https://t.me{me.username}?startapp={cnt}")]])
+    
+    # 1-xabar: Ustozning o'zi uchun (Testni yakunlash tugmasi bilan)
+    t_kb = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🛑 Testni yakunlash va reytingni olish", callback_data="finish")
+    ]])
+    await m.answer(
+        f"✅ **Test tayyor ({cnt} ta savol)!**\n\n"
+        f"1️⃣ Pastdagi **e'lon xabarini** kerakli guruhga yo'naltiring (**Forward**).\n"
+        f"2️⃣ Hamma yechib bo'lgach, ushbu tugmani bosing 👇",
+        reply_markup=t_kb,
+        parse_mode="Markdown"
     )
-    await q.answer([res], cache_time=1)
+
+    # 2-xabar: Istalgan guruhga Forward qilish uchun tayyor e'lon (Link ko'rinishida)
+    await m.answer(
+        f"📢 **DIQQAT! YANGI TEST BOSHLANDI!**\n"
+        f"📝 Savollar soni: **{cnt} ta**\n\n"
+        f"Testni boshlash uchun ko'k yozuv ustiga bosing 👇\n"
+        f"👉 https://t.me{me.username}?startapp={cnt}",
+        parse_mode="Markdown",
+        disable_web_page_preview=True
+    )
 
 @dp.callback_query(F.data == "finish")
 async def cb_fin(c: types.CallbackQuery):
@@ -182,8 +181,8 @@ async def cb_fin(c: types.CallbackQuery):
         return
     tot = len(test_data["correct"])
     medals = ["🥇", "🥈", "🥉"]
-    rep = "🏆 **TEST NATIJALARI**\n\n" + "\n".join(f"{medals[i] if i<3 else str(i+1)+'.'} **{s['name']}** — {s['score']}/{tot}" for i, s in enumerate(subs))
-    rep += "\n\n🔑 **Kalitlar:** " + ", ".join(f"{k}-{v}" for k, v in test_data["correct"].items())
+    rep = "🏆 **TEST NATIJALARI VA REYTING**\n\n" + "\n".join(f"{medals[i] if i<3 else str(i+1)+'.'} **{s['name']}** — {s['score']}/{tot}" for i, s in enumerate(subs))
+    rep += "\n\n🔑 **To'g'ri javoblar:** " + ", ".join(f"{k}-{v}" for k, v in test_data["correct"].items())
     await c.message.answer(rep, parse_mode="Markdown")
     await c.answer()
 
