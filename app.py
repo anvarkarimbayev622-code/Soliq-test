@@ -6,7 +6,7 @@ from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-BOT_TOKEN = "SIZNING_BOT_TOKENINGIZ"
+BOT_TOKEN = "8913779130:AAEG3gPcPjVg5Qy1pb3DM0fETB9PVawUDfs"
 TEACHER_ID = 8131627501
 
 bot = Bot(token=BOT_TOKEN)
