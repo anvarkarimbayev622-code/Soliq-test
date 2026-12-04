@@ -111,7 +111,8 @@ async def cmd_new(m: types.Message):
     keys = parts[1].upper()
     test_data.update({"active": True, "correct": {str(i+1): keys[i] for i in range(len(keys))}, "submissions": {}})
     cnt = len(keys)
-    app_url = f"https://onrender.com{cnt}"
+        domain = "soliq-test." + "onrender.com"
+    app_url = f"https://{domain}/?count={cnt}"
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=f"📝 Testni ochish ({cnt} ta)", web_app=WebAppInfo(url=app_url))],
         [InlineKeyboardButton(text="📤 Guruhga yuborish", switch_inline_query=f"test_{cnt}")],
