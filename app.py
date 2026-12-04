@@ -4,7 +4,7 @@ import logging
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 BOT_TOKEN = "8913779130:AAEG3gPcPjVg5Qy1pb3DM0fETB9PVawUDfs"
 TEACHER_ID = 8131627501
@@ -111,10 +111,9 @@ async def cmd_new(m: types.Message):
     keys = parts[1].upper()
     test_data.update({"active": True, "correct": {str(i+1): keys[i] for i in range(len(keys))}, "submissions": {}})
     cnt = len(keys)
-    me = await bot.get_me()
-    app_url = f"https://t.me{me.username}?startapp={cnt}"
+    app_url = f"https://onrender.com{cnt}"
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📝 Testni ochish ({cnt} ta)", url=app_url)],
+        [InlineKeyboardButton(text=f"📝 Testni ochish ({cnt} ta)", web_app=WebAppInfo(url=app_url))],
         [InlineKeyboardButton(text="📤 Guruhga yuborish", switch_inline_query=f"test_{cnt}")],
         [InlineKeyboardButton(text="🛑 Testni yakunlash", callback_data="finish")]
     ])
@@ -127,7 +126,7 @@ async def inline_test(q: types.InlineQuery):
     res = types.InlineQueryResultArticle(
         id="1", title=f"📝 Yangi test ({cnt} ta savol)",
         input_message_content=types.InputTextMessageContent(message_text=f"📢 **DIQQAT! YANGI TEST BOSHLANDI!**\nDoskadagi {cnt} ta savolning javobini belgilang 👇", parse_mode="Markdown"),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"📝 Testni boshlash ({cnt} ta)", url=f"https://t.me{me.username}?startapp={cnt}")]])
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"📝 Testni boshlash ({cnt} ta)", url=f"https://t.me{me.username}/app?startapp={cnt}")]])
     )
     await q.answer([res], cache_time=1)
 async def cb_fin(c: types.CallbackQuery):
