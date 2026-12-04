@@ -24,12 +24,12 @@ HTML_PAGE = """<!DOCTYPE html>
 body{font-family:sans-serif;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#000);padding:20px;margin:0}
 .box{max-width:450px;margin:0 auto}
 input{width:100%;padding:14px;font-size:16px;border:2px solid #0088cc;border-radius:10px;box-sizing:border-box;margin:15px 0}
-.btn{width:100%;padding:14px;background:#0088cc;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:bold}
+.btn{width:100%;padding:14px;background:#0088cc;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
 .btn-green{background:#28a745;margin-top:20px}
 .q-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #e0e0e0}
 .q-num{font-weight:bold;font-size:18px;width:35px}
 .opts{display:flex;gap:10px}
-.opt{width:44px;height:44px;border-radius:50%;border:2px solid #0088cc;background:transparent;color:var(--tg-theme-text-color,#0088cc);font-weight:bold;font-size:16px}
+.opt{width:44px;height:44px;border-radius:50%;border:2px solid #0088cc;background:transparent;color:var(--tg-theme-text-color,#0088cc);font-weight:bold;font-size:16px;cursor:pointer}
 .opt.active{background:#0088cc;color:#fff}
 .hidden{display:none}
 </style>
@@ -49,36 +49,76 @@ input{width:100%;padding:14px;font-size:16px;border:2px solid #0088cc;border-rad
 </div>
 </div>
 <script>
-const tg=window.Telegram.WebApp;tg.expand();
-const qCount=parseInt(tg.initDataUnsafe?.start_param||new URLSearchParams(location.search).get('count'))||10;
-const answers={};let studentName="";
-function goToTest(){
-studentName=document.getElementById('fullname').value.trim();
-if(studentName.length<3){tg.showAlert("Ism va familiyani kiriting!");return;}
-document.getElementById('step-name').classList.add('hidden');
-document.getElementById('step-test').classList.remove('hidden');
-document.getElementById('student-label').innerText="O'quvchi: "+studentName;
-const c=document.getElementById('questions');c.innerHTML="";
-for(let i=1;i<=qCount;i++){
-const r=document.createElement('div');r.className='q-row';r.innerHTML=`<div class="q-num">${i}.</div>`;
-const d=document.createElement('div');d.className='opts';
-['A','B','C','D'].forEach(l=>{
-const b=document.createElement('button');b.className='opt';b.innerText=l;
-b.onclick=()=>{Array.from(d.children).forEach(x=>x.classList.remove('active'));b.classList.add('active');answers[i]=l;};
-d.appendChild(b);
-});r.appendChild(d);c.appendChild(r);
-}}
-async function submitTest(){
-if(Object.keys(answers).length<qCount){tg.showAlert("Barcha savollarni belgilang!");return;}
-const btn=document.getElementById('send-btn');btn.disabled=true;btn.innerText="Yuborilmoqda...";
-const user=tg.initDataUnsafe?.user||{id:Math.floor(Math.random()*1000000)};
-const res=await fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:user.id,name:studentName,answers:answers})});
-const data=await res.json();
-if(data.ok){tg.showAlert("✅ Ustozga yuborildi!",()=>tg.close());}else{tg.showAlert("⚠️ "+data.error,()=>tg.close());}
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) tg.expand();
+const qCount = parseInt((tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get('count')) || 10;
+const answers = {};
+let studentName = "";
+
+function showMsg(txt, closeAfter) {
+    if (tg && tg.showAlert) {
+        tg.showAlert(txt, () => { if (closeAfter && tg.close) tg.close(); });
+    } else {
+        alert(txt);
+        if (closeAfter && tg && tg.close) tg.close();
+    }
+}
+
+function goToTest() {
+    studentName = document.getElementById('fullname').value.trim();
+    if (studentName.length < 3) { showMsg("Ism va familiyangizni kiriting!", false); return; }
+    document.getElementById('step-name').classList.add('hidden');
+    document.getElementById('step-test').classList.remove('hidden');
+    document.getElementById('student-label').innerText = "O'quvchi: " + studentName;
+    const c = document.getElementById('questions');
+    c.innerHTML = "";
+    for (let i = 1; i <= qCount; i++) {
+        const r = document.createElement('div');
+        r.className = 'q-row';
+        r.innerHTML = `<div class="q-num">${i}.</div>`;
+        const d = document.createElement('div');
+        d.className = 'opts';
+        ['A', 'B', 'C', 'D'].forEach(l => {
+            const b = document.createElement('button');
+            b.className = 'opt';
+            b.innerText = l;
+            b.onclick = () => {
+                Array.from(d.children).forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                answers[i] = l;
+            };
+            d.appendChild(b);
+        });
+        r.appendChild(d);
+        c.appendChild(r);
+    }
+}
+
+async function submitTest() {
+    if (Object.keys(answers).length < qCount) { showMsg("Barcha savollarga javob belgilang!", false); return; }
+    const btn = document.getElementById('send-btn');
+    btn.disabled = true;
+    btn.innerText = "Yuborilmoqda...";
+    const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: Math.floor(Math.random() * 1000000) };
+    try {
+        const res = await fetch('/api/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: user.id, name: studentName, answers: answers })
+        });
+        const data = await res.json();
+        if (data.ok) { showMsg("✅ Javoblaringiz ustozga yuborildi!", true); }
+        else { showMsg("⚠️ " + data.error, true); }
+    } catch (e) {
+        showMsg("Xatolik yuz berdi!", false);
+        btn.disabled = false;
+        btn.innerText = "✅ Javoblarni yuborish";
+    }
 }
 </script>
 </body>
 </html>"""
+
 async def serve_html(request):
     return web.Response(text=HTML_PAGE, content_type='text/html')
 
@@ -90,7 +130,7 @@ async def handle_submit(request):
     name = data.get("name")
     ans = data.get("answers", {})
     if uid in test_data["submissions"]:
-        return web.json_response({"ok": False, "error": "Siz topshirgansiz!"})
+        return web.json_response({"ok": False, "error": "Siz allaqachon topshirgansiz!"})
     score = sum(1 for k, v in test_data["correct"].items() if ans.get(k) == v)
     total = len(test_data["correct"])
     test_data["submissions"][uid] = {"name": name, "score": score}
@@ -111,6 +151,7 @@ async def cmd_new(m: types.Message):
     keys = parts[1].upper()
     test_data.update({"active": True, "correct": {str(i+1): keys[i] for i in range(len(keys))}, "submissions": {}})
     cnt = len(keys)
+    me = await bot.get_me()
     domain = "soliq-test." + "onrender.com"
     app_url = f"https://{domain}/?count={cnt}"
     kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -127,9 +168,11 @@ async def inline_test(q: types.InlineQuery):
     res = types.InlineQueryResultArticle(
         id="1", title=f"📝 Yangi test ({cnt} ta savol)",
         input_message_content=types.InputTextMessageContent(message_text=f"📢 **DIQQAT! YANGI TEST BOSHLANDI!**\nDoskadagi {cnt} ta savolning javobini belgilang 👇", parse_mode="Markdown"),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"📝 Testni boshlash ({cnt} ta)", url=f"https://t.me{me.username}/app?startapp={cnt}")]])
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"📝 Testni boshlash ({cnt} ta)", url=f"https://t.me{me.username}?startapp={cnt}")]])
     )
     await q.answer([res], cache_time=1)
+
+@dp.callback_query(F.data == "finish")
 async def cb_fin(c: types.CallbackQuery):
     if c.from_user.id != TEACHER_ID: return
     test_data["active"] = False
@@ -157,4 +200,3 @@ async def main():
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     asyncio.run(main())
-  
