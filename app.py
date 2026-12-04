@@ -4,7 +4,7 @@ import logging
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 BOT_TOKEN = "8913779130:AAEG3gPcPjVg5Qy1pb3DM0fETB9PVawUDfs"
 TEACHER_ID = 8131627501
@@ -19,7 +19,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Test</title>
-<script src="https://telegram.org"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 body{font-family:sans-serif;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#000);padding:20px;margin:0}
 .box{max-width:450px;margin:0 auto}
@@ -130,44 +130,38 @@ async def handle_submit(request):
     score = sum(1 for k, v in test_data["correct"].items() if ans.get(k) == v)
     total = len(test_data["correct"])
     test_data["submissions"][uid] = {"name": name, "score": score}
-    await bot.send_message(TEACHER_ID, f"📥 **Yangi javob!**\n👤 {name}: **{score}/{total}**", parse_mode="Markdown")
+    await bot.send_message(TEACHER_ID, f"📥 Yangi javob!\n👤 {name}: {score}/{total}")
     return web.json_response({"ok": True})
 
 @dp.message(Command("start"))
 async def cmd_start(m: types.Message):
-    await m.answer("Test yaratish uchun: `/yangi ABCD...`", parse_mode="Markdown")
+    await m.answer("Test yaratish uchun: /yangi ABCD...")
 
 @dp.message(Command("yangi"))
 async def cmd_new(m: types.Message):
     if m.from_user.id != TEACHER_ID: return
     parts = m.text.split()
     if len(parts) < 2:
-        await m.answer("Masalan: `/yangi ABCDABCDAB`", parse_mode="Markdown")
+        await m.answer("Masalan: /yangi ABCDABCDAB")
         return
     keys = parts[1].upper()
     test_data.update({"active": True, "correct": {str(i+1): keys[i] for i in range(len(keys))}, "submissions": {}})
     cnt = len(keys)
     me = await bot.get_me()
     
-    # 1-xabar: Ustozning o'zi uchun (Testni yakunlash tugmasi bilan)
     t_kb = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text="🛑 Testni yakunlash va reytingni olish", callback_data="finish")
     ]])
     await m.answer(
-        f"✅ **Test tayyor ({cnt} ta savol)!**\n\n"
-        f"1️⃣ Pastdagi **e'lon xabarini** kerakli guruhga yo'naltiring (**Forward**).\n"
-        f"2️⃣ Hamma yechib bo'lgach, ushbu tugmani bosing 👇",
-        reply_markup=t_kb,
-        parse_mode="Markdown"
+        f"✅ Test tayyor ({cnt} ta savol)!\nHamma yechib bo'lgach, pastdagi tugmani bosing 👇",
+        reply_markup=t_kb
     )
 
-    # 2-xabar: Istalgan guruhga Forward qilish uchun tayyor e'lon (Link ko'rinishida)
     await m.answer(
-        f"📢 **DIQQAT! YANGI TEST BOSHLANDI!**\n"
-        f"📝 Savollar soni: **{cnt} ta**\n\n"
-        f"Testni boshlash uchun ko'k yozuv ustiga bosing 👇\n"
-        f"👉 https://t.me{me.username}?startapp={cnt}",
-        parse_mode="Markdown",
+        f"📢 DIQQAT! YANGI TEST BOSHLANDI!\n"
+        f"📝 Savollar soni: {cnt} ta\n\n"
+        f"Testni boshlash uchun ko'k havola ustiga bosing 👇\n"
+        f"https://t.me{me.username}?startapp={cnt}",
         disable_web_page_preview=True
     )
 
@@ -181,9 +175,9 @@ async def cb_fin(c: types.CallbackQuery):
         return
     tot = len(test_data["correct"])
     medals = ["🥇", "🥈", "🥉"]
-    rep = "🏆 **TEST NATIJALARI VA REYTING**\n\n" + "\n".join(f"{medals[i] if i<3 else str(i+1)+'.'} **{s['name']}** — {s['score']}/{tot}" for i, s in enumerate(subs))
-    rep += "\n\n🔑 **To'g'ri javoblar:** " + ", ".join(f"{k}-{v}" for k, v in test_data["correct"].items())
-    await c.message.answer(rep, parse_mode="Markdown")
+    rep = "🏆 TEST NATIJALARI VA REYTING\n\n" + "\n".join(f"{medals[i] if i<3 else str(i+1)+'.'} {s['name']} — {s['score']}/{tot}" for i, s in enumerate(subs))
+    rep += "\n\n🔑 To'g'ri javoblar: " + ", ".join(f"{k}-{v}" for k, v in test_data["correct"].items())
+    await c.message.answer(rep)
     await c.answer()
 
 async def main():
